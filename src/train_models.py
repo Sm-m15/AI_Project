@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
-import joblib
 import os
+import joblib
 
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import (
@@ -16,67 +16,72 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.svm import SVC
 from xgboost import XGBClassifier
 
-print("=" * 70)
+print("="*70)
 print("MODEL TRAINING")
-print("=" * 70)
+print("="*70)
 
-# -----------------------------
-# Load Feature Selection Output
-# -----------------------------
+# -------------------------
+# Load Data
+# -------------------------
 
 X = np.load("results/X_selected.npy")
 y = np.load("results/y.npy")
 
-print("Feature Matrix:", X.shape)
-print("Labels:", y.shape)
+print("Dataset Shape:", X.shape)
 
-# -----------------------------
-# Train-Test Split
-# -----------------------------
+# -------------------------
+# Train Test Split
+# -------------------------
 
 X_train, X_test, y_train, y_test = train_test_split(
     X,
     y,
-    test_size=0.2,
+    test_size=0.20,
     random_state=42,
     stratify=y
 )
 
-print("\nTraining Samples:", len(X_train))
+print("Training Samples:", len(X_train))
 print("Testing Samples :", len(X_test))
 
-# -----------------------------
+# -------------------------
 # Models
-# -----------------------------
+# -------------------------
 
 models = {
+
     "Random Forest": RandomForestClassifier(
-        n_estimators=200,
+        n_estimators=300,
         random_state=42
     ),
 
     "XGBoost": XGBClassifier(
+        n_estimators=300,
+        learning_rate=0.05,
+        max_depth=6,
         random_state=42,
         eval_metric="logloss"
     ),
 
     "SVM": SVC(
+        kernel="rbf",
         probability=True,
         random_state=42
     )
+
 }
 
 results = []
 
 os.makedirs("results/models", exist_ok=True)
 
-# -----------------------------
-# Train
-# -----------------------------
+# -------------------------
+# Train Models
+# -------------------------
 
 for name, model in models.items():
 
-    print(f"\nTraining {name}...")
+    print("\nTraining", name)
 
     model.fit(X_train, y_train)
 
@@ -92,45 +97,58 @@ for name, model in models.items():
 
     f1 = f1_score(y_test, pred)
 
-    auc = roc_auc_score(y_test, prob)
+    roc = roc_auc_score(y_test, prob)
 
     results.append([
+
         name,
         accuracy,
         precision,
         recall,
         f1,
-        auc
+        roc
+
     ])
+
+    filename = name.lower().replace(" ", "_") + ".pkl"
 
     joblib.dump(
         model,
-        f"results/models/{name}.pkl"
+        f"results/models/{filename}"
     )
 
-# -----------------------------
-# Results
-# -----------------------------
+    print(name, "Saved")
 
-results = pd.DataFrame(
+# -------------------------
+# Save Results
+# -------------------------
+
+results_df = pd.DataFrame(
+
     results,
+
     columns=[
+
         "Model",
         "Accuracy",
         "Precision",
         "Recall",
         "F1",
         "ROC_AUC"
+
     ]
+
 )
 
-print("\n")
-print(results)
-
-results.to_csv(
+results_df.to_csv(
     "results/model_results.csv",
     index=False
 )
 
-print("\nSaved model_results.csv")
-print("Saved trained models")
+print("\nTraining Complete")
+
+print(results_df)
+
+print("\nSaved:")
+print("results/model_results.csv")
+print("results/models/")

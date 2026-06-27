@@ -64,3 +64,49 @@ selected_features = feature_names_var[selector.get_support()]
 
 print("Final shape:", X_selected.shape)
 print("Selected genes:", len(selected_features))
+# ------------------------------------------------
+# Save Outputs
+# ------------------------------------------------
+
+os.makedirs("results", exist_ok=True)
+
+# Save selected feature matrix
+np.save(
+    "results/X_selected.npy",
+    X_selected
+)
+
+# Save target labels
+np.save(
+    "results/y.npy",
+    y.values
+)
+
+# Save selected gene names
+pd.DataFrame({
+    "Gene_ID": selected_features
+}).to_csv(
+    "results/selected_gene_names.csv",
+    index=False
+)
+
+# Save feature scores
+scores = selector.scores_[selector.get_support()]
+
+pd.DataFrame({
+    "Gene_ID": selected_features,
+    "ANOVA_F_Score": scores
+}).sort_values(
+    by="ANOVA_F_Score",
+    ascending=False
+).to_csv(
+    "results/selected_gene_scores.csv",
+    index=False
+)
+
+print("\nSaved Successfully!")
+
+print("results/X_selected.npy")
+print("results/y.npy")
+print("results/selected_gene_names.csv")
+print("results/selected_gene_scores.csv")

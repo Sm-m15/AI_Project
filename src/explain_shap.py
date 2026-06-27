@@ -1,17 +1,17 @@
-import numpy as np
-import pandas as pd
+import os
 import joblib
 import shap
+import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
-import os
 
 print("=" * 70)
 print("SHAP EXPLAINABILITY")
 print("=" * 70)
 
-# --------------------------
+# -------------------------------------------------------
 # Load Data
-# --------------------------
+# -------------------------------------------------------
 
 X = np.load("results/X_selected.npy")
 
@@ -19,37 +19,33 @@ gene_names = pd.read_csv(
     "results/selected_gene_names.csv"
 )["Gene_ID"].tolist()
 
-print("Samples :", X.shape[0])
-print("Genes   :", X.shape[1])
+print("Dataset Shape:", X.shape)
 
-# --------------------------
-# Load Model
-# --------------------------
+# -------------------------------------------------------
+# Load Best Model (XGBoost)
+# -------------------------------------------------------
 
 model = joblib.load(
-    "results/models/XGBoost.pkl"
+    "results/models/xgboost.pkl"
 )
 
-print("Model Loaded")
+print("Model Loaded Successfully")
 
-# --------------------------
-# SHAP
-# --------------------------
+# -------------------------------------------------------
+# SHAP Explainer
+# -------------------------------------------------------
 
 explainer = shap.TreeExplainer(model)
 
-print("Calculating SHAP values...")
+print("Calculating SHAP Values...")
 
 shap_values = explainer.shap_values(X)
 
-os.makedirs(
-    "results/figures",
-    exist_ok=True
-)
+os.makedirs("results/figures", exist_ok=True)
 
-# --------------------------
+# -------------------------------------------------------
 # Summary Plot
-# --------------------------
+# -------------------------------------------------------
 
 plt.figure(figsize=(12,8))
 
@@ -64,16 +60,17 @@ plt.tight_layout()
 
 plt.savefig(
     "results/figures/shap_summary.png",
-    dpi=300
+    dpi=300,
+    bbox_inches="tight"
 )
 
 plt.close()
 
-# --------------------------
+# -------------------------------------------------------
 # Bar Plot
-# --------------------------
+# -------------------------------------------------------
 
-plt.figure(figsize=(10,8))
+plt.figure(figsize=(12,8))
 
 shap.summary_plot(
     shap_values,
@@ -87,13 +84,38 @@ plt.tight_layout()
 
 plt.savefig(
     "results/figures/shap_bar.png",
-    dpi=300
+    dpi=300,
+    bbox_inches="tight"
 )
 
 plt.close()
 
-print("\nSHAP completed successfully.")
+# -------------------------------------------------------
+# Save Mean Absolute SHAP Values
+# -------------------------------------------------------
 
-print("Saved:")
+importance = np.abs(shap_values).mean(axis=0)
+
+importance_df = pd.DataFrame({
+    "Gene_ID": gene_names,
+    "Mean_SHAP": importance
+})
+
+importance_df = importance_df.sort_values(
+    by="Mean_SHAP",
+    ascending=False
+)
+
+importance_df.to_csv(
+    "results/shap_feature_importance.csv",
+    index=False
+)
+
+print("\nTop 10 Important Genes")
+print(importance_df.head(10))
+
+print("\nFiles Saved")
+
 print("results/figures/shap_summary.png")
 print("results/figures/shap_bar.png")
+print("results/shap_feature_importance.csv")

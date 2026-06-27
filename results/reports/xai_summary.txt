@@ -1,0 +1,22 @@
+
+==================================================
+SHAP vs LIME COMPARISON
+==================================================
+
+Top SHAP Features : 15
+
+Top LIME Features : 15
+
+Common Features : 0
+
+Agreement Percentage :
+0.00 %
+
+Interpretation
+
+SHAP provides global feature importance.
+
+LIME provides local feature importance.
+
+Genes appearing in both methods
+are considered highly reliable biomarkers.

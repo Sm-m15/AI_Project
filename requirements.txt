@@ -1,11 +1,9 @@
 numpy
 pandas
-matplotlib
 scikit-learn
 xgboost
+matplotlib
 shap
 lime
 joblib
-scipy
-tqdm
-openpyxl
+tabulate

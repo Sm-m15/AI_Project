@@ -1,59 +1,117 @@
-import numpy as np
-import joblib
 import os
+import joblib
+import numpy as np
+import pandas as pd
 
 from lime.lime_tabular import LimeTabularExplainer
 
-print("=" * 60)
+print("=" * 70)
 print("LIME EXPLAINABILITY")
-print("=" * 60)
+print("=" * 70)
 
-# -----------------------
+# -------------------------------------------------------
 # Load Data
-# -----------------------
+# -------------------------------------------------------
 
 X = np.load("results/X_selected.npy")
 y = np.load("results/y.npy")
 
-print("Dataset Loaded:", X.shape)
+gene_names = pd.read_csv(
+    "results/selected_gene_names.csv"
+)["Gene_ID"].tolist()
 
-# -----------------------
-# Load Best Model
-# -----------------------
+print("Dataset:", X.shape)
 
-model = joblib.load("results/models/XGBoost.pkl")
+# -------------------------------------------------------
+# Load Model
+# -------------------------------------------------------
+
+model = joblib.load(
+    "results/models/xgboost.pkl"
+)
 
 print("Model Loaded")
 
-# -----------------------
-# Create Explainer
-# -----------------------
+# -------------------------------------------------------
+# LIME Explainer
+# -------------------------------------------------------
 
 explainer = LimeTabularExplainer(
+
     training_data=X,
-    feature_names=[f"Gene_{i}" for i in range(X.shape[1])],
+
+    feature_names=gene_names,
+
     class_names=["Control", "Patient"],
-    mode="classification"
+
+    mode="classification",
+
+    discretize_continuous=True
+
 )
 
-# -----------------------
-# Explain One Sample
-# -----------------------
+os.makedirs("results/figures/lime", exist_ok=True)
 
-sample_index = 0
+# -------------------------------------------------------
+# Explain Multiple Patients
+# -------------------------------------------------------
 
-explanation = explainer.explain_instance(
-    X[sample_index],
-    model.predict_proba,
-    num_features=10
-)
+sample_indices = [0, 25, 50, 75, 100]
 
-os.makedirs("results/figures", exist_ok=True)
+for idx in sample_indices:
 
-explanation.save_to_file(
-    "results/figures/lime_explanation.html"
-)
+    print(f"\nExplaining Sample {idx}")
 
-print("\nLIME explanation saved!")
+    explanation = explainer.explain_instance(
 
-print("results/figures/lime_explanation.html")
+        X[idx],
+
+        model.predict_proba,
+
+        num_features=15
+
+    )
+
+    # -------------------------
+    # Save HTML
+    # -------------------------
+
+    explanation.save_to_file(
+
+        f"results/figures/lime/lime_sample_{idx}.html"
+
+    )
+
+    # -------------------------
+    # Save CSV
+    # -------------------------
+
+    weights = explanation.as_list()
+
+    df = pd.DataFrame(
+
+        weights,
+
+        columns=[
+
+            "Gene",
+
+            "Weight"
+
+        ]
+
+    )
+
+    df.to_csv(
+
+        f"results/figures/lime/lime_sample_{idx}.csv",
+
+        index=False
+
+    )
+
+print("\nLIME Finished Successfully")
+
+print("\nFiles saved in")
+
+print("results/figures/lime/")
